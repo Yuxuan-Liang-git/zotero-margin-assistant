@@ -3,7 +3,7 @@
   "importedOn": "2026-11-09",
   "historySource": "Preserved release source ZIP snapshots; import dates are not original development dates.",
   "archivedVersions": 44,
-  "latest": "0.20.3",
+  "latest": "0.20.4",
   "unavailableSnapshots": [
     "0.13.9"
   ],
@@ -1297,6 +1297,36 @@
       "sourceCommit": "122ac86ed9c593e279f06fb5c40c9ce7917e2d11",
       "commitSubject": "feat(assistant): add Gemini and report GPT-6.2 Sol availability",
       "releaseUrl": "https://github.com/Yuxuan-Liang-git/zotero-margin-assistant/releases/tag/v0.20.3"
+    },
+    {
+      "version": "0.20.4",
+      "tag": "v0.20.4",
+      "summary": "修复原生批注弹窗与批注列表的 LaTeX 预览。",
+      "assets": [
+        {
+          "name": "margin-comments-deepseek-0.20.4.xpi",
+          "bytes": 1459498,
+          "sha256": "8855aea407cd1c1f963e1396cfff61ff5cf0b568895020570f7953320c0e3052"
+        },
+        {
+          "name": "margin-comments-deepseek-0.20.4-source.zip",
+          "bytes": 3426395,
+          "sha256": "46fd4f6d4df914dd875d9dd43ee25fb63cb05fd04e7bbecbde2b2ad53bfc920e"
+        },
+        {
+          "name": "verification-report-0.20.4.json",
+          "bytes": 497,
+          "sha256": "0ea34875e8aa1a8789caa61fa8f32bfd9d1beabd9e52501a0aa0608f5c0c44af"
+        },
+        {
+          "name": "SHA256SUMS.txt",
+          "bytes": 309,
+          "sha256": "4cbf77fca25e7849b21345631c42c0abc9935e5c609f068b5e3851416c13e02f"
+        }
+      ],
+      "sourceCommit": "d8660863874351cfbb25c90cedcf10ec6de5951e",
+      "commitSubject": "fix(annotations): render LaTeX in Zotero annotation popups",
+      "releaseUrl": "https://github.com/Yuxuan-Liang-git/zotero-margin-assistant/releases/tag/v0.20.4"
     }
   ]
 }
