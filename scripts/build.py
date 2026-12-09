@@ -39,6 +39,10 @@ def build():
     text = replace_once(text, 'return forcedKeys.has(annotation.key) || annotation.type === "note" || annotation.comment.trim().length > 0;', 'return annotation.type !== "text" && (forcedKeys.has(annotation.key) || imageKeys?.has(annotation.key) || annotation.type === "note" || annotation.comment.trim().length > 0);')
     text = replace_once(text, 'shouldDisplayAnnotation(annotation, this.forcedKeys)', 'shouldDisplayAnnotation(annotation, this.forcedKeys, this.marginImageKeys)')
     text = replace_once(text, 'function renderMathPreview(root, value) {\n    renderStoredComment(root, value);', 'function renderMathPreview(root, value, plain = false) {\n    if (plain) root.textContent = value; else renderStoredComment(root, value);')
+    text = replace_once(text, '    { left: "$$", right: "$$", display: true },', r'''    { left: "$\\[", right: "\\]", display: true, strayDollar: true },
+    { left: "$$", right: "$$", display: true },''')
+    text = replace_once(text, '          const next = end + delimiter.right.length;', r'''          const close = end + delimiter.right.length;
+          const next = delimiter.strayDollar && /^\$(?=$|[\s.,;:!?，。；：！？)）])/.test(text2.slice(close, close + 2)) ? close + 1 : close;''')
     text = replace_once(text, 'const markup = katex.renderToString(expression, {', 'const markup = katex.renderToString(_globalThis.ZMAMath?.normalizeDisplay(expression, delimiter.display) ?? expression, {')
     text = replace_once(text, '                strict: "error",', '                strict: _globalThis.ZMAMath?.strict ?? "error",')
     text = replace_once(text, '              fragment.append(doc.createTextNode(text2.slice(start, cursor)), template.content);', '              const renderedMath = template.content.querySelector("math");\n              if (renderedMath) renderedMath.setAttribute("data-zma-latex", text2.slice(cursor, next));\n              fragment.append(doc.createTextNode(text2.slice(start, cursor)), template.content);')

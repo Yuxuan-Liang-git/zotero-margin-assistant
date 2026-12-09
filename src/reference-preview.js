@@ -5,10 +5,10 @@
   const contains=(node,target)=>{try{return !!target&&!!node?.contains(target);}catch{return false;}};
   class ReferencePreview{
     constructor(host,reader,doc){
-      this.host=host;this.reader=reader;this.doc=doc;this.entries=new Map();this.listeners=[];this.revision=0;this.closed=false;this.showTimer=null;this.hideTimer=null;this.anchor=null;this.popup=null;this.queued=false;
+      this.host=host;this.reader=reader;this.doc=doc;this.entries=new Map();this.invalidMath=new WeakMap();this.listeners=[];this.revision=0;this.closed=false;this.showTimer=null;this.hideTimer=null;this.anchor=null;this.popup=null;this.queued=false;
       this.listen(doc,'pointerover',event=>this.over(event),true);this.listen(doc,'pointerout',event=>this.out(event),true);
       this.listen(doc,'focusin',event=>{const link=this.link(event.target);if(link)this.schedule(link,0);const entry=this.editorEntry(event.target);if(entry)this.edit(entry,true);},true);
-      this.listen(doc,'focusout',event=>{const entry=this.editorEntry(event.target);if(entry&&!contains(entry.editor,event.relatedTarget)){entry.editing=false;this.queue();}if(this.anchor&&!contains(this.anchor,event.relatedTarget)&&!contains(this.popup,event.relatedTarget))this.scheduleHide();},true);
+      this.listen(doc,'focusout',event=>{const entry=this.editorEntry(event.target),editor=entry?.editor||event.target?.closest?.(nativeEditors);if(editor&&!contains(editor,event.relatedTarget)){if(entry)entry.editing=false;this.queue();}if(this.anchor&&!contains(this.anchor,event.relatedTarget)&&!contains(this.popup,event.relatedTarget))this.scheduleHide();},true);
       this.listen(doc,'keydown',event=>{if(event.key==='Escape'&&this.popup&&!this.popup.hidden){this.hide();event.preventDefault();event.stopPropagation();}},true);
       this.listen(doc,'scroll',event=>{if(!contains(this.popup,event.target))this.hide();},true);
       this.listen(doc.defaultView,'resize',()=>this.hide());
@@ -24,10 +24,16 @@
       for(const [editor,entry]of this.entries)if(!editor.isConnected){entry.view.remove();editor.classList.remove('zma-reference-editor-hidden');this.entries.delete(editor);}
       for(const editor of this.doc.querySelectorAll(nativeEditors)){
         const content=editor.querySelector('.content');if(!content)continue;const value=this.value(content),hasLinks=root.ZMAMarginReferences.linksIn(value).length>0;let entry=this.entries.get(editor);
-        if(!hasLinks){if(entry){entry.view.remove();editor.classList.remove('zma-reference-editor-hidden');this.entries.delete(editor);}continue;}
-        if(!entry){const view=el(this.doc,'div',undefined,'zma-native-reference');view.dataset.annotationKey=content.id||'';entry={editor,content,view,value:null,editing:contains(editor,this.doc.activeElement)};this.entries.set(editor,entry);editor.after(view);}
-        if(entry.editing)continue;
-        if(entry.value!==value||!entry.view.isConnected){entry.value=value;entry.view.replaceChildren();const text=el(this.doc,'div',undefined,'zma-native-reference-text');this.host.addon.bridge.renderMathPreview(text,value);R.render(text);entry.view.append(text);
+        const hasMath=/\\[\[(]|\$/.test(value);
+        if(entry?.content!==content&&entry){this.removeEntry(entry);entry=null;}
+        if(!hasLinks&&!hasMath){if(entry)this.removeEntry(entry);continue;}
+        if(entry?.editing||contains(editor,this.doc.activeElement))continue;
+        if(!entry||entry.value!==value||!entry.view.isConnected){
+          if(!hasLinks&&this.invalidMath.get(editor)===value)continue;
+          const text=el(this.doc,'div',undefined,'zma-native-reference-text');this.host.addon.bridge.renderMathPreview(text,value);
+          if(!hasLinks&&!text.querySelector('math')){this.invalidMath.set(editor,value);if(entry)this.removeEntry(entry);continue;}
+          if(!entry){const view=el(this.doc,'div',undefined,'zma-native-reference');entry={editor,content,view,value:null,editing:false};this.entries.set(editor,entry);}
+          entry.value=value;entry.view.dataset.annotationKey=content.id||'';R.render(text);entry.view.replaceChildren(text);
           if(content.getAttribute('contenteditable')!=='false')entry.view.append(button(this.doc,'编辑批注',()=>this.edit(entry,true)));
           if(!entry.view.isConnected)editor.after(entry.view);
         }
@@ -35,6 +41,7 @@
       }
       if(this.anchor&&!this.anchor.isConnected)this.hide();
     }
+    removeEntry(entry){entry.view.remove();entry.editor.classList.remove('zma-reference-editor-hidden');this.entries.delete(entry.editor);}
     edit(entry,focus){entry.editing=true;entry.view.hidden=true;entry.editor.classList.remove('zma-reference-editor-hidden');this.hide();if(focus&&!contains(entry.editor,this.doc.activeElement))entry.content.focus();}
     cancelHide(){clearTimeout(this.hideTimer);this.hideTimer=null;}
     scheduleHide(){clearTimeout(this.showTimer);this.showTimer=null;this.cancelHide();this.hideTimer=setTimeout(()=>this.hide(),180);}

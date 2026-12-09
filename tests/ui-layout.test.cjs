@@ -30,6 +30,33 @@ async function enableSummaryRendering(page){
  for(const file of ['src/math.js','src/markdown.js','content/vendor/marked/marked.umd.js','build/content/scripts/margincomments.js'])await page.addScriptTag({path:path.resolve(__dirname,'../'+file)});
  await page.evaluate(()=>{fixture.host.addon.bridge.renderMathPreview=Zotero.MarginComments.bridge.renderMathPreview;});
 }
+test('native formula comments preview without reference links and remain editable',async()=>{
+ const {browser,page}=await setup();try{await enableSummaryRendering(page);
+  const raw=String.raw`要求 $\[
+\begin{aligned}
+Y_{1,k} &= H_{1,k}x_0 &&\text{式 (20) 的测量}\\
+x_k &= \phi_1^k x_0 &&\text{式 (21)}
+\end{aligned}
+\]$`;
+  await page.evaluate(value=>{
+    fixture.host.addon.bridge.readStoredComment=Zotero.MarginComments.bridge.readStoredComment;
+    const append=(cls,text,id)=>{const root=document.createElement('div');root.className=cls;root.style.cssText='position:relative;z-index:1';root.innerHTML='<div class="annotation"><div class="comment"><div class="editor"><div class="content" contenteditable="true" tabindex="0"></div></div></div></div>';const content=root.querySelector('.content');content.id=id;content.textContent=text;document.body.append(root);};
+    append('annotation-popup',value,'formula');append('annotations-view','前文 \\(x=1\\)','inline');append('annotation-popup','\\[\\unknownmacro{1}\\]','invalid');append('annotation-popup','普通批注，价格 $10','plain');
+    fixture.host.bindReferences(fixture.reader,document);
+  },raw);
+  const view=page.locator('.zma-native-reference[data-annotation-key="formula"]');
+  await view.locator('math mtable').waitFor({timeout:2500});
+  assert.equal(await view.locator('math').count(),1);
+  assert.equal(await view.locator('math').getAttribute('data-zma-latex'),raw.slice(3));
+  assert.doesNotMatch(await view.locator('.zma-native-reference-text').evaluate(n=>[...n.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('')),/\$/);
+  assert.equal(await page.locator('.annotations-view math').count(),1);
+  assert.ok(await page.locator('#invalid').isVisible());assert.ok(await page.locator('#plain').isVisible());
+  await view.getByRole('button',{name:'编辑批注'}).click();assert.equal(await page.locator('#formula').textContent(),raw);
+  await page.locator('#formula').fill('替换为 \\(y^2\\)');await page.locator('#formula').blur();
+  await view.locator('math').waitFor();assert.equal(await view.locator('math').getAttribute('data-zma-latex'),'\\(y^2\\)');
+  await page.evaluate(()=>fixture.host.closeReader(fixture.reader));assert.ok(await page.locator('#formula').isVisible());
+ }finally{await browser.close();}
+});
 test('reading summary opens a saved local note without inference and preserves the conversation draft',async()=>{
  const {browser,page}=await setup();try{await enableSummaryRendering(page);await page.evaluate(async()=>{fixture.state.readingSummary=ZMAReadingSummary.clean({text:'### 正则性的作用\n\n这里解释公式 \\(x=1\\) 的条件。',updatedAt:1700000000000,noteKey:'NOTE0001'});globalThis.summaryPanel=await fixture.host.panel(fixture.reader);summaryPanel.open();summaryPanel.question.value='保留我的问题';globalThis.summaryCalls=0;fixture.host.selectedClient=()=>({generate:async()=>{summaryCalls++;throw Error('不应调用');}});});assert.ok(await page.locator('.zma-reading-view').isVisible());assert.match(await page.locator('.zma-reading-view').innerText(),/正则性的作用/);assert.equal(await page.evaluate(()=>summaryCalls),0);assert.equal(await page.locator('.zma-reading-note h3').count(),1);assert.equal(await page.locator('.zma-reading-view math').count(),1);await page.getByRole('button',{name:'返回对话',exact:true}).click();assert.equal(await page.locator('.zma-reading-view').isVisible(),false);assert.equal(await page.getByRole('textbox',{name:'问题',exact:true}).inputValue(),'保留我的问题');await page.evaluate(()=>{summaryPanel.close();summaryPanel.showChat();});assert.equal(await page.locator('.zma-reading-view').isVisible(),false);await page.evaluate(()=>{summaryPanel.close();summaryPanel.open();});assert.ok(await page.locator('.zma-reading-view').isVisible());assert.equal(await page.evaluate(()=>summaryCalls),0);}finally{await browser.close();}
 });
