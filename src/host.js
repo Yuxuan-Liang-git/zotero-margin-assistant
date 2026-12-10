@@ -28,6 +28,7 @@
       this.createRAGWorker=()=>new (this.runtimeWindow().Worker)('chrome://margincomments/content/rag-vector-worker.js');
       this.createImageExportWorker=()=>new (this.runtimeWindow().Worker)('chrome://margincomments/content/pdf-image-worker.js');
       this.customPrompt=Instructions?Instructions.restore(Z.Prefs?.get('margincomments.customPrompt')):'';
+      this.writingPreset=Instructions?.restorePreset(Z.Prefs?.get('margincomments.writingPreset'))||'off';
       this.dockLayout=Docks?Docks.normalize(Z.Prefs?.get('margincomments.dockLayout')):{};
       this.notionBrowser=notionBrowser;
       this.credentialError='';
@@ -73,8 +74,14 @@
     }
     notionLinks(reader){return Notion?Notion.linksForReader(this.Z,reader):Promise.resolve([]);}
     createNotionBrowser(reader,anchor,onState){if(!this.notionBrowser)throw new Error('Notion 网页模块不可用，请更新插件并完全重启 Zotero');return this.notionBrowser(reader,anchor,onState);}
-    prepareMessages(messages){return Instructions?Instructions.apply(messages,this.customPrompt):messages;}
-    promptAPI(){return {state:()=>({text:this.customPrompt,defaultText:Instructions?.DEFAULT||''}),save:async text=>{const value=Instructions.clean(text);this.Z.Prefs?.set('margincomments.customPrompt',value);this.customPrompt=value;},reset:async()=>{await this.promptAPI().save(Instructions.DEFAULT);}};}
+    prepareMessages(messages){return Instructions?Instructions.apply(messages,this.customPrompt,this.writingPreset):messages;}
+    promptLength(){return Instructions?.extraLength(this.customPrompt,this.writingPreset)||0;}
+    promptAPI(){return {
+      state:()=>({text:this.customPrompt,defaultText:Instructions?.DEFAULT||'',preset:this.writingPreset}),
+      save:async text=>{const value=Instructions.clean(text);this.Z.Prefs?.set('margincomments.customPrompt',value);this.customPrompt=value;},
+      setPreset:async value=>{if(!Instructions?.isPreset(value))throw new Error('写作预设无效');this.Z.Prefs?.set('margincomments.writingPreset',value);this.writingPreset=value;},
+      reset:async()=>{await this.promptAPI().save(Instructions.DEFAULT);}
+    };}
     readingSummaryAPI(){return {state:()=>({enabled:this.readingAuto}),set:async value=>{this.readingAuto=!!value;this.Z.Prefs?.set('margincomments.readingSummaryAuto',this.readingAuto);if(!this.readingAuto)this.readingSummary?.cancelAutomatic();else for(const p of this.panels.values())this.readingSummary?.schedule(p.reader);}};}
     readingSummaryContext(reader){
       const attachment=this.Z.Items.get(Number(reader.itemID)),parent=attachment?.parentID?this.Z.Items.get(attachment.parentID):attachment;

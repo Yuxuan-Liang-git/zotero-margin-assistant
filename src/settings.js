@@ -39,6 +39,15 @@
   function bindPrompt(container,api){
     const field=container.querySelector('#zma-custom-prompt'),save=container.querySelector('#zma-prompt-save'),reset=container.querySelector('#zma-prompt-reset'),status=container.querySelector('#zma-prompt-status');
     field.value=api?.state().text||'';field.disabled=save.disabled=reset.disabled=!api;
+    const preset=container.querySelector('#zma-writing-preset'),presetStatus=container.querySelector('#zma-writing-status');
+    if(preset){
+      preset.value=api?.state().preset||'off';preset.disabled=!api?.setPreset;
+      preset.addEventListener('change',async()=>{const value=preset.value;preset.disabled=true;
+        try{await api.setPreset(value);presetStatus.textContent='写作预设已保存，下次聊天或摘要更新生效。';}
+        catch(e){presetStatus.textContent=e.message;}
+        finally{preset.value=api.state().preset;preset.disabled=false;}
+      });
+    }
     const run=async action=>{save.disabled=reset.disabled=true;try{await action();field.value=api.state().text;status.textContent='提示词已保存，下一次聊天或摘要更新生效，重启后保留。';}catch(e){status.textContent=e.message;}finally{save.disabled=reset.disabled=!api;}};
     save.addEventListener('click',()=>void run(()=>api.save(field.value)));reset.addEventListener('click',()=>void run(()=>api.reset()));
   }
