@@ -3,7 +3,7 @@
   "importedOn": "2026-11-09",
   "historySource": "Preserved release source ZIP snapshots; import dates are not original development dates.",
   "archivedVersions": 44,
-  "latest": "0.20.4",
+  "latest": "0.20.5",
   "unavailableSnapshots": [
     "0.13.9"
   ],
@@ -1327,6 +1327,36 @@
       "sourceCommit": "d8660863874351cfbb25c90cedcf10ec6de5951e",
       "commitSubject": "fix(annotations): render LaTeX in Zotero annotation popups",
       "releaseUrl": "https://github.com/Yuxuan-Liang-git/zotero-margin-assistant/releases/tag/v0.20.4"
+    },
+    {
+      "version": "0.20.5",
+      "tag": "v0.20.5",
+      "summary": "文档助手新增 Humanizer 和技术解释预设，适用于聊天与阅读摘要。",
+      "assets": [
+        {
+          "name": "margin-comments-deepseek-0.20.5.xpi",
+          "bytes": 1461863,
+          "sha256": "aed7fa8199434d13fad7ebf377c90ae79e2dbd4f749b952a0143d708dc3c0726"
+        },
+        {
+          "name": "margin-comments-deepseek-0.20.5-source.zip",
+          "bytes": 3429714,
+          "sha256": "dfd691227cb7fe0bcec180781ad9e75d9f055aa704d09d7bed9761c0a99df910"
+        },
+        {
+          "name": "verification-report-0.20.5.json",
+          "bytes": 498,
+          "sha256": "e95e31d447d2422704c5c9cefc286875bd436ff23281e13342e980caf6836396"
+        },
+        {
+          "name": "SHA256SUMS.txt",
+          "bytes": 309,
+          "sha256": "1df17a0dbe8ed6d7a9b1bce4127bd076d41def6a537d490f30aaaa067ad1f77e"
+        }
+      ],
+      "sourceCommit": "9382243bb96e43c3c8180bfcc1ac90f2781cfc75",
+      "commitSubject": "feat(writing): add Humanizer and technical explanation presets",
+      "releaseUrl": "https://github.com/Yuxuan-Liang-git/zotero-margin-assistant/releases/tag/v0.20.5"
     }
   ]
 }
