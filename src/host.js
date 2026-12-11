@@ -58,7 +58,7 @@
         this.chatgpt=new GPT.ChatGPTClient({auth:this.auth,fetch:(...args)=>this.runtimeWindow().fetch(...args),TextDecoder:win?.TextDecoder,getWebOptions:()=>this.webState()});
       }
       this.readingAuto=Z.Prefs?.get('margincomments.readingSummaryAuto')!==false;
-      this.readingSummary=Reading?new Reading.Manager({key:r=>C.scopeKey(this.scope(r)),load:r=>this.load(r),save:(r,s)=>this.save(r,s),publish:(r,text,record,force)=>this.publishReadingSummary(r,text,record,force),context:r=>this.readingSummaryContext(r),prepareMessages:messages=>this.prepareMessages(messages),client:()=>this.selectedClient(),controller:()=>this.newAbortController(),foreground:()=>this.activeRequests.size>0||this.transferTasks.size>0,enabled:()=>this.running&&this.readingAuto&&(this.provider==='chatgpt'?!!this.auth?.active()?.accessToken:this.provider==='gemini'?!!(this.geminiKey&&this.geminiModel):!!this.key),notify:(r)=>{const key=C.scopeKey(this.scope(r));for(const p of this.panels.values())if(C.scopeKey(this.scope(p.reader))===key)p.refreshReadingSummary?.();}}):null;
+      this.readingSummary=Reading?new Reading.Manager({key:r=>C.scopeKey(this.scope(r)),load:r=>this.load(r),save:(r,s)=>this.save(r,s),publish:(r,text,record,force)=>this.publishReadingSummary(r,text,record,force),context:r=>this.readingSummaryContext(r),prepareMessages:messages=>this.prepareMessages(messages,'summary'),client:()=>this.selectedClient(),controller:()=>this.newAbortController(),foreground:()=>this.activeRequests.size>0||this.transferTasks.size>0,enabled:()=>this.running&&this.readingAuto&&(this.provider==='chatgpt'?!!this.auth?.active()?.accessToken:this.provider==='gemini'?!!(this.geminiKey&&this.geminiModel):!!this.key),notify:(r)=>{const key=C.scopeKey(this.scope(r));for(const p of this.panels.values())if(C.scopeKey(this.scope(p.reader))===key)p.refreshReadingSummary?.();}}):null;
       this.memory=MemoryHost?.create(this);
     }
     dockLayoutAPI(){
@@ -74,7 +74,7 @@
     }
     notionLinks(reader){return Notion?Notion.linksForReader(this.Z,reader):Promise.resolve([]);}
     createNotionBrowser(reader,anchor,onState){if(!this.notionBrowser)throw new Error('Notion 网页模块不可用，请更新插件并完全重启 Zotero');return this.notionBrowser(reader,anchor,onState);}
-    prepareMessages(messages){return Instructions?Instructions.apply(messages,this.customPrompt,this.writingPreset):messages;}
+    prepareMessages(messages,task='chat'){return Instructions?Instructions.apply(messages,this.customPrompt,this.writingPreset,task):messages;}
     promptLength(){return Instructions?.extraLength(this.customPrompt,this.writingPreset)||0;}
     promptAPI(){return {
       state:()=>({text:this.customPrompt,defaultText:Instructions?.DEFAULT||'',preset:this.writingPreset}),

@@ -567,6 +567,12 @@ test('web-assisted answers show clickable inline citations, sourced images and p
   const saved=await page.evaluate(async()=>{const copy=ZMACore.cleanState(webPanel.state);webPanel.close();webPanel.showChat();webPanel.renderMessages();return copy;});assert.equal(saved.conversations[0].history.at(-1).web.images[0].source,'https://paper.example/a');assert.equal(await page.locator('.zma-web-result figure').count(),1);
  }finally{await browser.close();}
 });
+test('paper analysis underlines only bare marked spans without enabling arbitrary HTML',async()=>{
+ const {browser,page}=await setup();try{await enableSummaryRendering(page);
+  await page.evaluate(()=>{const node=document.createElement('div');node.id='paper-note-preview';document.body.append(node);ZMAMarkdown.render(node,'证据：<u>仅在已知初值下成立</u>。<u onclick=alert(1)>不接受属性</u>。`<u>代码原文</u>`',Zotero.MarginComments.bridge.renderMathPreview);});
+  const preview=page.locator('#paper-note-preview');assert.deepEqual(await preview.locator('u').allTextContents(),['仅在已知初值下成立']);assert.equal(await preview.locator('[onclick]').count(),0);assert.equal(await preview.locator('code').textContent(),'<u>代码原文</u>');
+ }finally{await browser.close();}
+});
 test('Chinese formula punctuation and adjacent bold remain readable in the real dock at narrow widths',async()=>{
  const {browser,page}=await setup();try{
   await page.evaluate(()=>{globalThis._globalThis=globalThis;globalThis.Zotero={};});for(const file of ['src/math.js','src/markdown.js','content/vendor/marked/marked.umd.js','build/content/scripts/margincomments.js'])await page.addScriptTag({path:path.resolve(__dirname,'../'+file)});

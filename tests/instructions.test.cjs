@@ -10,10 +10,15 @@ test('custom instructions persist independently of credentials and are restored 
  await assert.rejects(restored.promptAPI().setPreset('constructor'),/预设无效/);
  await restored.promptAPI().setPreset('technical');const technical=make();const base=[{role:'system',content:'原规则'}],prepared=technical.prepareMessages(base);
  assert.equal(technical.promptAPI().state().preset,'technical');assert.match(prepared[0].content,/第一次出现时说明/);assert.match(prepared[0].content,/只用完整段落解释/);assert.equal(prepared[0].content.length-base[0].content.length,technical.promptLength());
+ await technical.promptAPI().setPreset('research');const research=make();
+ assert.equal(research.promptAPI().state().preset,'research');const deep=research.prepareMessages(base)[0].content;
+ for(const title of ['Problem Setting','Motivation','Core Idea','Method','Key Insight / Why It Works','Relation To Prior Work','Dataset / Evaluation','Limitation','Takeaway','一句话总结'])assert.ok(deep.includes(title),title);
+ assert.match(deep,/不等同于/);assert.match(deep,/只含节选/);assert.match(deep,/只用完整段落解释/);assert.equal(deep.length-base[0].content.length,research.promptLength());
+ assert.doesNotMatch(I.apply(base,I.DEFAULT,'research')[0].content,/避免使用加粗或斜体/);
  await technical.promptAPI().setPreset('off');const off=make();assert.doesNotMatch(off.prepareMessages(base)[0].content,/内置写作风格/);await off.promptAPI().reset();assert.equal(off.promptAPI().state().text,I.DEFAULT);assert.equal(off.promptAPI().state().preset,'off');
 });
 test('reading summary requests use the same custom instructions as document questions',async()=>{
  const S=require('../src/reading-summary.js'),C=require('../src/core.js'),I=require('../src/instructions.js'),state=C.emptyState();C.activeConversation(state).history=[{role:'user',content:'问题',materials:[]},{role:'assistant',content:'解释',materials:[]}];let called=0;
- const manager=new S.Manager({key:()=> 'pdf',load:async()=>state,save:async()=>{},publish:async()=>{},enabled:()=>false,foreground:()=>false,prepareMessages:messages=>I.apply(messages,'请按连贯散文展开。','humanizer'),client:()=>({generate:async messages=>{called++;assert.match(messages[0].content,/请按连贯散文展开/);assert.match(messages[0].content,/# 文章内容/);assert.match(messages[0].content,/内置写作风格/);return '<!-- zma-note:unchanged -->';}})});
+ const manager=new S.Manager({key:()=> 'pdf',load:async()=>state,save:async()=>{},publish:async()=>{},enabled:()=>false,foreground:()=>false,prepareMessages:messages=>I.apply(messages,'请按连贯散文展开。','research','summary'),client:()=>({generate:async messages=>{called++;assert.match(messages[0].content,/请按连贯散文展开/);assert.match(messages[0].content,/# 文章内容/);assert.doesNotMatch(messages[0].content,/Problem Setting/);assert.match(messages[0].content,/内置写作风格/);return '<!-- zma-note:unchanged -->';}})});
  await manager.update({});await manager.stop();assert.equal(called,1);assert.equal(state.readingSummary.error,'');
 });

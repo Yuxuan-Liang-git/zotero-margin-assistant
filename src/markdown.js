@@ -10,9 +10,12 @@
       const m=/^\*\*([^\s*`\n](?:[^*`\n]*?[^\s*`\n])?)\*\*(?!\*)/.exec(src);
       if(!m||!/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(m[1]))return;
       return {type:'strong',raw:m[0],text:m[1],tokens:this.lexer.inlineTokens(m[1])};
+    }},{name:'zmaUnderline',level:'inline',start:src=>src.indexOf('<u>'),tokenizer(src){
+      const m=/^<u>([^<>\r\n]+)<\/u>/.exec(src);if(!m)return;
+      return {type:'zmaUnderline',raw:m[0],tokens:this.lexer.inlineTokens(m[1])};
     }}]});parsers.set(parser,instance);return instance;
   }
-  // Construct known Markdown nodes; raw HTML and remote images remain inert text.
+  // Construct known nodes. The underline token accepts only paired bare tags.
   function render(node,value,renderMath){
     const doc=node.ownerDocument,math=[];
     const protectedText=String(value).replace(/\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|\$\$[\s\S]*?\$\$|\$(?!\$)[^$\n]+?\$/g,m=>{const i=math.push(m)-1;return `\uE000ZMA${i}\uE001`;});
@@ -22,6 +25,7 @@
     const inline=(parent,tokens)=>{
       for(const t of tokens||[]){
         if(['strong','em','del'].includes(t.type)){const child=el(t.type);inline(child,t.tokens);parent.append(child);}
+        else if(t.type==='zmaUnderline'){const child=el('u');inline(child,t.tokens);parent.append(child);}
         else if(t.type==='codespan'){const code=el('code');code.textContent=restore(t.text);parent.append(code);}
         else if(t.type==='br')parent.append(el('br'));
         else if(t.type==='link'){

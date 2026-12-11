@@ -1,4 +1,4 @@
-  <groupbox data-search-strings-raw="DeepSeek,ChatGPT,订阅,登录,API,密钥,区域提问,模型,提示词,回答风格,Humanizer,Notion">
+  <groupbox data-search-strings-raw="DeepSeek,ChatGPT,订阅,登录,API,密钥,区域提问,模型,提示词,回答风格,Humanizer,深度论文分析,Notion">
     <label><html:h2 class="zmc-prefs-heading">文档助手 · DeepSeek / ChatGPT / Gemini</html:h2></label>
     <html:div id="zma-api-settings" style="display:grid;gap:8px;max-width:540px">
       <html:h3>阅读外观</html:h3>
@@ -12,9 +12,10 @@
       <html:select id="zma-writing-preset">
         <html:option value="humanizer">Humanizer（默认）</html:option>
         <html:option value="technical">Humanizer + 技术解释</html:option>
+        <html:option value="research">深度论文分析（Researcher’s Paper Notes）</html:option>
         <html:option value="off">关闭内置预设</html:option>
       </html:select>
-      <html:p>Humanizer 减少套话和重复；技术解释预设还会交代公式符号、假设和出处。适用于后续聊天和阅读摘要，可与下方的自定义提示词一起使用。</html:p>
+      <html:p>Humanizer 减少套话和重复；技术解释交代公式符号、假设和出处。深度论文分析用于聊天中的整篇解读，重点分析方法为何成立及证据边界。阅读摘要保留现有笔记结构。</html:p>
       <html:p id="zma-writing-status" role="status" style="margin:0"></html:p>
       <html:label for="zma-custom-prompt">自定义提示词</html:label>
       <html:textarea id="zma-custom-prompt" rows="10" style="box-sizing:border-box;width:100%;min-height:180px;resize:vertical;font:inherit;line-height:1.6"></html:textarea>
