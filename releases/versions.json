@@ -3,7 +3,7 @@
   "importedOn": "2026-11-09",
   "historySource": "Preserved release source ZIP snapshots; import dates are not original development dates.",
   "archivedVersions": 44,
-  "latest": "0.20.5",
+  "latest": "0.20.6",
   "unavailableSnapshots": [
     "0.13.9"
   ],
@@ -1357,6 +1357,36 @@
       "sourceCommit": "9382243bb96e43c3c8180bfcc1ac90f2781cfc75",
       "commitSubject": "feat(writing): add Humanizer and technical explanation presets",
       "releaseUrl": "https://github.com/Yuxuan-Liang-git/zotero-margin-assistant/releases/tag/v0.20.5"
+    },
+    {
+      "version": "0.20.6",
+      "tag": "v0.20.6",
+      "summary": "新增 Researcher’s Paper Notes 深度论文分析预设，支持重点下划线。",
+      "assets": [
+        {
+          "name": "margin-comments-deepseek-0.20.6.xpi",
+          "bytes": 1464006,
+          "sha256": "e63d4ae38d7980c2a7c85de42b1e360acfd33e860e0d5f0abea7d272031eb42e"
+        },
+        {
+          "name": "margin-comments-deepseek-0.20.6-source.zip",
+          "bytes": 3433006,
+          "sha256": "35213176010f5cedaaf7a1c9f99f9fedeaab5ebb81138411cc67f900720f70a2"
+        },
+        {
+          "name": "verification-report-0.20.6.json",
+          "bytes": 532,
+          "sha256": "01e4afd8a92b3d42e351a1077571b374e867142d50d912dfaa532f0dacbd1bf5"
+        },
+        {
+          "name": "SHA256SUMS.txt",
+          "bytes": 309,
+          "sha256": "89caa01d14429732a7854108def215c5b8e0af31f34d16033249375484526ce4"
+        }
+      ],
+      "sourceCommit": "7412459ff827082341126095b8a9777e8a38061d",
+      "commitSubject": "feat(writing): add Researcher’s Paper Notes preset",
+      "releaseUrl": "https://github.com/Yuxuan-Liang-git/zotero-margin-assistant/releases/tag/v0.20.6"
     }
   ]
 }
