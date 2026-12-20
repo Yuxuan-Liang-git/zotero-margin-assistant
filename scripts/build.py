@@ -101,6 +101,7 @@ def build():
       load: (browser, url) => browser.loadURI(Services.io.newURI(url), {triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal()})
     }),
     chatGPTWeb: {
+      diskFile: (browser, path) => browser.ownerGlobal.File.createFromFileName(path,{type:'application/pdf'}),
       create(reader, anchor, onState) {
         return context.ZMANotionBrowser.create(reader, anchor, onState, {
           label: 'ChatGPT 网页', onLocation: url => onState({url}),

@@ -36,3 +36,20 @@ test('web view saves the confirmed first attachment conversation and reopens it 
   await rebuilt.show();assert.deepEqual(loads,[W.HOME,a]);assert.equal(started,1);
   await rebuilt.onLocation(b);assert.equal(rebuilt.saved(),a);assert.equal(saved,1);
 });
+
+
+test('large PDF stays file-backed; only the header is read and size and signature errors differ',async()=>{
+  let fileReads=0, creates=0, size=46*1024*1024;
+  const io={stat:async()=>({type:'regular',size}),read:async(_path,opt)=>{fileReads++;assert.deepEqual(opt,{maxBytes:1024});return Buffer.from('\n%PDF-1.7');}};
+  const create=async()=>{creates++;return {size,name:'Paper.pdf'};};
+  assert.equal((await W.pdfFile(io,'fixture.pdf',create)).size,size);
+  size=513*1024*1024;await assert.rejects(W.pdfFile(io,'fixture.pdf',create),/513\.0 MiB.*512 MiB/);
+  assert.equal(fileReads,1);assert.equal(creates,1);
+  size=100;await assert.rejects(W.pdfFile({...io,read:async()=>Buffer.from('wrong')},'fixture.pdf',create),/PDF 文件头/);
+});
+
+test('visible sign-in is checked before the plugin reads the PDF',async()=>{
+  const view=Object.create(W.WebView.prototype);let queries=0, waiting=0;
+  Object.assign(view,{visible:true,node:{},status:{},reopen:{},retry:{},panel:{node:{hidden:false},state:C.emptyState()},browser:{browser:{currentURI:{spec:W.HOME}},align(){},setVisible(){}},waitForComposer:()=>waiting++,host:{chatGPTWebQuery:async(_browser,action)=>{assert.equal(action,'Inspect');queries++;return {guest:true};}}});
+  await view.attach();assert.equal(queries,1);assert.equal(waiting,1);assert.match(view.status.textContent,/登录 ChatGPT/);
+});

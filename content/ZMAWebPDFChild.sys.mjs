@@ -1,5 +1,13 @@
 const CHATGPT='https://chatgpt.com';
-const MAX_BYTES=32*1024*1024;
+const MAX_BYTES=512*1024*1024;
+
+function isGuest(doc){
+  const login=/^(?:log\s*in|sign\s*(?:in|up)|登录|注册)$/i;
+  const controls=doc.querySelectorAll('button,a,[role="button"]');
+  return Array.from(controls).some(node=>node.getClientRects().length>0&&!node.closest('[hidden],[inert],[aria-hidden="true"]')
+    &&(/^(?:login|signup|sign-in|log-in)-button$/i.test(node.getAttribute('data-testid')||'')
+      ||login.test((node.getAttribute('aria-label')||node.textContent||'').trim())));
+}
 
 function acceptsPDF(input){
   const spec=(input.getAttribute('accept')||'').toLowerCase().split(',').map(s=>s.trim()).filter(Boolean);
@@ -69,6 +77,7 @@ export class ZMAWebPDFChild extends JSWindowActorChild{
     }
     if(doc.location.pathname!=='/'||doc.location.search)return {status:'wrong-page'};
     if(message.name!=='AttachPDF'&&message.name!=='Inspect')return {status:'unsupported'};
+    if(isGuest(doc))return {status:'login-required',guest:true};
     let {composer,inputs,field,form}=findControls(doc);
     if(!field&&!uploadAction(doc)&&message.name==='AttachPDF'){
       const menu=fileMenu(doc,form);
@@ -84,15 +93,17 @@ export class ZMAWebPDFChild extends JSWindowActorChild{
     const action=uploadAction(doc),info={composer:!!composer,pdfControls:inputs.length,unambiguous:!!field,uploadAction:!!action};
     if(message.name==='Inspect')return {...info,hasFileMenu:!!fileMenu(doc,form)};
     if(inputs.some(input=>input.files.length))return {status:'existing-file',...info};
-    const {name,bytes}=message.data;
-    if(typeof name!=='string'||!name.toLowerCase().endsWith('.pdf')||/[\\/\u0000-\u001f]/.test(name)||!(bytes instanceof ArrayBuffer)||!bytes.byteLength||bytes.byteLength>MAX_BYTES)return {status:'invalid-file'};
+    const {file}=message.data,name=file?.name;
+    if(typeof name!=='string'||!name.toLowerCase().endsWith('.pdf')||/[\\/\u0000-\u001f]/.test(name)||file.type!=='application/pdf'||!Number.isSafeInteger(file.size)||file.size<5||file.size>MAX_BYTES)return {status:'invalid-file'};
     const method=field?'file-input':'upload-action';
     if(!field&&action){try{field=selectCreatedInput(win,action);}catch{return {status:'upload-action-failed',...info};}}
     if(!field||field.disabled||!acceptsPDF(field))return {status:action?'upload-action-no-input':inputs.length?'ambiguous':'file-control-unavailable',...info};
     if(doc.location.href!==message.data.expectedURL)return {status:'wrong-page'};
+    if(isGuest(doc))return {status:'login-required',guest:true};
     if(field.files.length)return {status:'existing-file',...info};
-    const file=new win.File([bytes],name,{type:'application/pdf'}), transfer=new win.DataTransfer();
-    transfer.items.add(file);
+    const transfer=new win.DataTransfer();
+    // Expose a page-owned File backed by the native Blob, without reading its bytes.
+    transfer.items.add(new win.File([file],name,{type:'application/pdf',lastModified:file.lastModified}));
     field.files=transfer.files;
     if(field.files.length!==1)return {status:'file-not-selected',...info};
     field.dispatchEvent(new win.Event('input',{bubbles:true,composed:true}));
