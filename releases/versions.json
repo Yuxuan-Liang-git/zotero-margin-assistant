@@ -3,7 +3,7 @@
   "importedOn": "2026-11-09",
   "historySource": "Preserved release source ZIP snapshots; import dates are not original development dates.",
   "archivedVersions": 44,
-  "latest": "0.20.7",
+  "latest": "0.20.8",
   "unavailableSnapshots": [
     "0.13.9"
   ],
@@ -1417,6 +1417,36 @@
       "sourceCommit": "263f727bd00fc526df01671ea89bef6e53f240a0",
       "commitSubject": "feat(reader): save and reopen ChatGPT web conversations per PDF",
       "releaseUrl": "https://github.com/Yuxuan-Liang-git/zotero-margin-assistant/releases/tag/v0.20.7"
+    },
+    {
+      "version": "0.20.8",
+      "tag": "v0.20.8",
+      "summary": "修复 ChatGPT 网页侧栏登录未完成时附加 PDF，并支持 32 MiB 以上文件。",
+      "assets": [
+        {
+          "name": "margin-comments-deepseek-0.20.8.xpi",
+          "bytes": 1472115,
+          "sha256": "5103f618e3205193b4b4a495d81c918bef4007c42fd78aacd38eb6f49861df93"
+        },
+        {
+          "name": "margin-comments-deepseek-0.20.8-source.zip",
+          "bytes": 3444191,
+          "sha256": "f1eccef746f1222a3987382a7c82ea5294892aa7beee1284863fd25451257edc"
+        },
+        {
+          "name": "verification-report-0.20.8.json",
+          "bytes": 456,
+          "sha256": "064b7567f00ac2d08914de01e76f365fa7105c5f4ee8311a21172324124c5f2d"
+        },
+        {
+          "name": "SHA256SUMS.txt",
+          "bytes": 309,
+          "sha256": "f757f59c05051624451ceee8123d383ab9d2834dccdb913da0d896bd8780018d"
+        }
+      ],
+      "sourceCommit": "6e515268180d2da1934ebcc007631b9584f3349e",
+      "commitSubject": "fix(reader): attach large PDFs after ChatGPT sign-in",
+      "releaseUrl": "https://github.com/Yuxuan-Liang-git/zotero-margin-assistant/releases/tag/v0.20.8"
     }
   ]
 }
