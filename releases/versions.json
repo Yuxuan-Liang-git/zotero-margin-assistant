@@ -3,7 +3,7 @@
   "importedOn": "2026-11-09",
   "historySource": "Preserved release source ZIP snapshots; import dates are not original development dates.",
   "archivedVersions": 44,
-  "latest": "0.20.6",
+  "latest": "0.20.7",
   "unavailableSnapshots": [
     "0.13.9"
   ],
@@ -1387,6 +1387,36 @@
       "sourceCommit": "7412459ff827082341126095b8a9777e8a38061d",
       "commitSubject": "feat(writing): add Researcher’s Paper Notes preset",
       "releaseUrl": "https://github.com/Yuxuan-Liang-git/zotero-margin-assistant/releases/tag/v0.20.6"
+    },
+    {
+      "version": "0.20.7",
+      "tag": "v0.20.7",
+      "summary": "为每份 PDF 保存关联的 ChatGPT 网页对话地址，并支持直接恢复原对话。",
+      "assets": [
+        {
+          "name": "margin-comments-deepseek-0.20.7.xpi",
+          "bytes": 1471479,
+          "sha256": "68a66fe95b011a50cea90c47f9cc29dbdebabef53896158ab7fc434f9ac407ab"
+        },
+        {
+          "name": "margin-comments-deepseek-0.20.7-source.zip",
+          "bytes": 3442621,
+          "sha256": "1221fc20846e4b296bf2668c608c89ad9cf6f4277c1439d8623c9c6973911643"
+        },
+        {
+          "name": "verification-report-0.20.7.json",
+          "bytes": 456,
+          "sha256": "6862d3149217f59213a6bad0819bdb35380d7a72f9e905547bcfdb4724b5b37c"
+        },
+        {
+          "name": "SHA256SUMS.txt",
+          "bytes": 309,
+          "sha256": "fa067d2fdeaff6a27a627209dd47f05639bff85d2714aee07b6607348dd4c174"
+        }
+      ],
+      "sourceCommit": "263f727bd00fc526df01671ea89bef6e53f240a0",
+      "commitSubject": "feat(reader): save and reopen ChatGPT web conversations per PDF",
+      "releaseUrl": "https://github.com/Yuxuan-Liang-git/zotero-margin-assistant/releases/tag/v0.20.7"
     }
   ]
 }
