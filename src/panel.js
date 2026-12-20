@@ -100,11 +100,13 @@
       this.historyButton=iconButton(d,'对话记录','history',()=>this.conversationList.hidden?this.showConversations():this.showChat());this.referenceButton=iconButton(d,'引用目录','reference',()=>this.directory.hidden?this.showDirectory():this.showChat());
       this.summaryButton=iconButton(d,'阅读摘要','note',()=>this.readingView.hidden?this.showReadingSummary():this.showChat());
       this.notionButton=iconButton(d,'Notion 笔记','notion',()=>this.notion?.visible?this.notion.hide():this.showNotion());
+      this.webChat=root.ZMAChatGPTWeb&&this.host.chatGPTWeb?new root.ZMAChatGPTWeb.WebView(this):null;
+      const webButton=this.webChat?iconButton(d,'ChatGPT 网页 · 首次附加当前 PDF','comment',()=>this.showWebChat()):null;
       this.newButton=iconButton(d,'新会话','new',()=>this.newConversation());
       this.commandMenu=el(d,'nav',undefined,'zma-dock-command-menu');
       this.commandMenu.hidden=true;
       this.commandMenu.setAttribute('aria-label','文档助手菜单');
-      for(const command of [this.newButton,this.historyButton,this.summaryButton,this.referenceButton,this.notionButton,iconButton(d,'设置','settings',()=>this.host.settings())]){
+      for(const command of [this.newButton,this.historyButton,this.summaryButton,this.referenceButton,this.notionButton,...(webButton?[webButton]:[]),iconButton(d,'设置','settings',()=>this.host.settings())]){
         command.append(el(d,'span',command.getAttribute('aria-label')));
         this.commandMenu.append(command);
       }
@@ -130,7 +132,7 @@
       this.previewArea=el(d,'section',undefined,'zma-previews');
       this.readingView=el(d,'section',undefined,'zma-reading-view');this.readingView.hidden=true;
       this.notion=root.ZMANotion?new root.ZMANotion.NotionView(this):null;this.notionButton.disabled=!this.notion;
-      this.node.append(header,this.commandMenu,this.previewArea,this.chat,this.conversationList,this.directory,this.readingView,this.status);d.body.append(this.node);if(this.notion)d.body.append(this.notion.node);
+      this.node.append(header,this.commandMenu,this.previewArea,this.chat,this.conversationList,this.directory,this.readingView,...(this.webChat?[this.webChat.node]:[]),this.status);d.body.append(this.node);if(this.notion)d.body.append(this.notion.node);
       this.docks=new root.ZMADocks.DockController(this,header);
       this.node.addEventListener('click',event=>{const href=event.target.closest?.('a')?.getAttribute('href');if(/^https?:\/\//i.test(href||'')&&this.host.openExternal){event.preventDefault();event.stopPropagation();this.host.openExternal(href);}});
       this.quotes=new QuoteBubbles(this,composer);
@@ -141,6 +143,7 @@
       this.applyAppearance();this.refreshProvider();this.renderMaterials();this.renderMessages();this.renderConversationList();this.host.readingSummary?.schedule(this.reader);return this;
     }
     showReadingSummary(){
+      this.hideWebChat();
       this.open('summary');this.activeView='summary';this.quotes.collapse();this.chat.hidden=true;this.conversationList.hidden=true;this.directory.hidden=true;this.readingView.hidden=false;this.summaryButton.setAttribute('aria-pressed','true');this.historyButton.setAttribute('aria-pressed','false');this.referenceButton.setAttribute('aria-pressed','false');this.refreshReadingSummary();this.quotes.layout();
     }
     refreshReadingSummary(){
@@ -192,7 +195,7 @@
       this.refreshDocks();
     }
     refreshDocks(){
-      this.docks?.update();
+      this.docks?.update();this.webChat?.sync();
       const pressed=String(!!this.notion?.visible);
       this.notionButton?.setAttribute('aria-pressed',pressed);
       this.doc.querySelector('.zma-notion-toolbar')?.setAttribute('aria-pressed',pressed);
@@ -203,8 +206,13 @@
       await this.notion.show();
     }
     conversation(){return C.activeConversation(this.state,this.conversationId);}
-    showChat(){this.open('chat');this.activeView='chat';this.readingView.hidden=true;this.summaryButton.setAttribute('aria-pressed','false');this.chat.hidden=false;this.directory.hidden=true;this.conversationList.hidden=true;this.fitComposer?.();this.historyButton.setAttribute('aria-pressed','false');this.referenceButton.setAttribute('aria-pressed','false');}
-    showConversations(){this.quotes.collapse();this.open('history');this.activeView='history';this.readingView.hidden=true;this.summaryButton.setAttribute('aria-pressed','false');this.chat.hidden=true;this.directory.hidden=true;this.conversationList.hidden=false;this.historyButton.setAttribute('aria-pressed','true');this.referenceButton.setAttribute('aria-pressed','false');this.renderConversationList();this.quotes.layout();}
+    async showWebChat(){
+      if(!this.webChat)return;this.quotes?.collapse();this.open('web');this.activeView='web';
+      this.node.classList.add('zma-web-mode');await this.webChat.show();
+    }
+    hideWebChat(){this.node.classList.remove('zma-web-mode');this.webChat?.hide();}
+    showChat(){this.hideWebChat();this.open('chat');this.activeView='chat';this.readingView.hidden=true;this.summaryButton.setAttribute('aria-pressed','false');this.chat.hidden=false;this.directory.hidden=true;this.conversationList.hidden=true;this.fitComposer?.();this.historyButton.setAttribute('aria-pressed','false');this.referenceButton.setAttribute('aria-pressed','false');}
+    showConversations(){this.hideWebChat();this.quotes.collapse();this.open('history');this.activeView='history';this.readingView.hidden=true;this.summaryButton.setAttribute('aria-pressed','false');this.chat.hidden=true;this.directory.hidden=true;this.conversationList.hidden=false;this.historyButton.setAttribute('aria-pressed','true');this.referenceButton.setAttribute('aria-pressed','false');this.renderConversationList();this.quotes.layout();}
     renderConversationList(){
       this.conversationList.replaceChildren(button(this.doc,'新会话',()=>this.newConversation()));
       if(this.transfer)this.conversationList.append(button(this.doc,'导入对话',()=>this.transfer.open()));
@@ -495,6 +503,7 @@
       }),button(doc,'取消',()=>{form.remove();this.relinkID=null;}));this.node.append(form);number.focus();
     }
     async showDirectory(target){
+      this.hideWebChat();
       this.quotes.collapse();this.quotes.layout();
       this.open('references');this.activeView='references';this.readingView.hidden=true;this.summaryButton.setAttribute('aria-pressed','false');this.chat.hidden=true;this.conversationList.hidden=true;this.directory.hidden=false;this.historyButton.setAttribute('aria-pressed','false');this.referenceButton.setAttribute('aria-pressed','true');this.directory.replaceChildren();this.insertTarget=target;
       const query=el(this.doc,'input');query.placeholder='输入编号，例如 6.30';query.setAttribute('aria-label','查找引用编号');
@@ -517,7 +526,7 @@
       query.addEventListener('input',refresh);type.addEventListener('change',refresh);this.directory.append(query,type,list);refresh();query.focus();
     }
     async preview(source){await this.host.previewReference(this.reader,source,this.insertTarget);}
-    async destroy(){this.destroyed=true;this.notion?.destroy();this.disposeComposerResize?.();await this.importTask?.catch(()=>{});this.transfer?.destroy();clearTimeout(this.webRenderTimer);this.quotes.destroy();this.liveRenderer?.finish();this.close();clearTimeout(this.draftTimer);this.controller?.abort();this.disposeMath?.();this.disposeClipboard?.();await this.host.save(this.reader,this.state).catch(()=>{});this.docks?.destroy();this.node.remove();}
+    async destroy(){this.destroyed=true;this.webChat?.destroy();this.notion?.destroy();this.disposeComposerResize?.();await this.importTask?.catch(()=>{});this.transfer?.destroy();clearTimeout(this.webRenderTimer);this.quotes.destroy();this.liveRenderer?.finish();this.close();clearTimeout(this.draftTimer);this.controller?.abort();this.disposeMath?.();this.disposeClipboard?.();await this.host.save(this.reader,this.state).catch(()=>{});this.docks?.destroy();this.node.remove();}
   }
   root.ZMAPanel={Panel,el,button,iconButton};if(typeof module!=='undefined')module.exports=root.ZMAPanel;
 })(typeof _globalThis!=='undefined'?_globalThis:globalThis);

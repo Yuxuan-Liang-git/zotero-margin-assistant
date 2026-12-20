@@ -2,6 +2,7 @@
   'use strict';
   const TYPES = ['公式','段落','图','表'];
   const keyPattern = /^[A-Z0-9]{8}$/;
+  const WebChat=root.ZMAChatGPTWeb||(typeof require!=='undefined'?require('./chatgpt-web.js'):null);
   function scopeKey(s) {
     if (!Number.isSafeInteger(s.libraryID) || s.libraryID < 1 || !keyPattern.test(s.attachmentKey)) throw new Error('附件标识无效');
     return `${s.libraryID}-${s.attachmentKey}`;
@@ -128,6 +129,7 @@
       conversations=value.conversations.map(cleanConversation);activeConversationId=value.activeConversationId;
       if(new Set(conversations.map(c=>c.id)).size!==conversations.length||!conversations.some(c=>c.id===activeConversationId))throw new Error('对话索引损坏');
     }
+    const chatGPTWebURL=WebChat?.normalizeConversation(value.chatGPTWebURL);
     const summaries=root.ZMAReadingSummary||(typeof require!=='undefined'?require('./reading-summary.js'):null);
     const pictures=root.ZMAPageImageCore||(typeof require!=='undefined'?require('./page-image-core.js'):null);
     if(value.pageImages!==undefined&&!Array.isArray(value.pageImages))throw new Error('页面图片记录数据损坏');
@@ -135,7 +137,7 @@
     const imageIDs=new Set(images.map(image=>image.id));
     if(new Set(pageImages.map(image=>image.id)).size!==pageImages.length||pageImages.some(image=>!imageIDs.has(image.imageID)))throw new Error('页面图片关联数据损坏');
     const version=value.version===3||pageImages.length||images.some(image=>image.sourcePageIndex!==undefined)?3:2;
-    return {version,sources:idx.records,references:value.references.map(r=>({annotationKey:String(r.annotationKey),sourceID:String(r.sourceID),link:String(r.link)})).filter(r=>keyPattern.test(r.annotationKey)&&parseSourceLink(r.link)),conversations,activeConversationId,images,imageNoteKey:value.imageNoteKey||null,...(version===3?{pageImages}:{}),...(value.readingSummary&&summaries?{readingSummary:summaries.clean(value.readingSummary)}:{})};
+    return {version,sources:idx.records,references:value.references.map(r=>({annotationKey:String(r.annotationKey),sourceID:String(r.sourceID),link:String(r.link)})).filter(r=>keyPattern.test(r.annotationKey)&&parseSourceLink(r.link)),conversations,activeConversationId,images,imageNoteKey:value.imageNoteKey||null,...(chatGPTWebURL?{chatGPTWebURL}:{}),...(version===3?{pageImages}:{}),...(value.readingSummary&&summaries?{readingSummary:summaries.clean(value.readingSummary)}:{})};
   }
   class LocalStore {
     constructor(adapter){this.adapter=adapter;this.queues=new Map();this.blocked=new Set();this.versions=new Map();}

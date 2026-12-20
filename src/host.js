@@ -22,7 +22,7 @@
   class Host{
     /** @type {string|undefined} */
     styleText;
-    constructor(addon,{Zotero:Z,IOUtils:IO,PathUtils:P,window:win,unwrap=value=>value,cloneInto=(value,_target)=>value,chooseImage=null,chatgptListen=null,chooseChatFiles=null,readClipboardAssets=null,chooseConversationFile=null,notionBrowser=null}){
+    constructor(addon,{Zotero:Z,IOUtils:IO,PathUtils:P,window:win,unwrap=value=>value,cloneInto=(value,_target)=>value,chooseImage=null,chatgptListen=null,chooseChatFiles=null,readClipboardAssets=null,chooseConversationFile=null,notionBrowser=null,chatGPTWeb=null}){
       this.addon=addon;this.Z=Z;this.IO=IO;this.P=P;this.win=win;this.key='';this.model='deepseek-flash';this.panels=new Map();this.pending=new Map();this.closedReaders=new WeakSet();this.states=new Map();this.referenceSignatures=new Map();this.activeRequests=new Set();this.cache=new Map();this.cleanups=new Map();this.settingsWindows=new Set();this.running=false;
       this.imageViewers=new Map();this.pageImageLayers=new Map();this.imageExports=new Map();
       this.createRAGWorker=()=>new (this.runtimeWindow().Worker)('chrome://margincomments/content/rag-vector-worker.js');
@@ -30,7 +30,7 @@
       this.customPrompt=Instructions?Instructions.restore(Z.Prefs?.get('margincomments.customPrompt')):'';
       this.writingPreset=Instructions?.restorePreset(Z.Prefs?.get('margincomments.writingPreset'))||'off';
       this.dockLayout=Docks?Docks.normalize(Z.Prefs?.get('margincomments.dockLayout')):{};
-      this.notionBrowser=notionBrowser;
+      this.notionBrowser=notionBrowser;this.chatGPTWeb=chatGPTWeb;
       this.credentialError='';
       this.credentials=Z.Prefs&&Z.OSKeyStore&&Credentials?new Credentials.CredentialStore({
         get:name=>Z.Prefs.get(name),set:(name,value)=>Z.Prefs.set(name,value),clear:name=>Z.Prefs.clear(name),
@@ -73,6 +73,8 @@
       };
     }
     notionLinks(reader){return Notion?Notion.linksForReader(this.Z,reader):Promise.resolve([]);}
+    createChatGPTWebBrowser(reader,anchor,onState){return this.chatGPTWeb.create(reader,anchor,onState);}
+    chatGPTWebQuery(browser,action,data){return this.chatGPTWeb.query(browser,action,data);}
     createNotionBrowser(reader,anchor,onState){if(!this.notionBrowser)throw new Error('Notion 网页模块不可用，请更新插件并完全重启 Zotero');return this.notionBrowser(reader,anchor,onState);}
     prepareMessages(messages,task='chat'){return Instructions?Instructions.apply(messages,this.customPrompt,this.writingPreset,task):messages;}
     promptLength(){return Instructions?.extraLength(this.customPrompt,this.writingPreset)||0;}
@@ -516,7 +518,7 @@
       const assistant=kind==='assistant';
       const button=root.ZMAPanel.iconButton(doc,assistant?'打开文档助手':'打开 Notion 笔记栏',assistant?'comment':'notion',async()=>{
         const panel=await this.panel(reader);
-        if(assistant)panel.showChat();
+        if(assistant){if(panel.activeView==='web')await panel.showWebChat();else panel.showChat();}
         else if(panel.notion?.visible)panel.notion.hide();
         else await panel.showNotion();
       });

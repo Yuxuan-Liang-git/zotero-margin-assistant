@@ -83,12 +83,14 @@ def build():
     renderComment(root, value)''')
     script.write_text(text, encoding='utf-8')
     bootstrap = (out / 'bootstrap.js').read_text(encoding='utf-8')
+    bootstrap = replace_once(bootstrap, 'var chromeHandle;', 'var chromeHandle;\nvar zmaWebActorRegistered=false;')
     bootstrap = replace_once(bootstrap, '  context._globalThis = context;', '''  context._globalThis = context;
   Services.scriptloader.loadSubScript(rootURI + "content/vendor/marked/marked.umd.js", context);
-  for (const name of ["web", "instructions", "notion", "notion-browser", "docks", "reading-summary", "memory-core", "page-image-core", "core", "memory-store", "library-index", "library-store", "library-host", "embedding-profiles", "embedding-client", "vector-core", "vector-store", "vector-runtime", "rag", "rag-host", "memory-host", "transfer", "capture", "document", "references", "attachments", "deepseek", "gemini", "credentials", "chatgpt-auth", "chatgpt", "chatgpt-native", "embedding-ui", "settings", "math", "markdown", "streaming", "clipboard", "transfer-ui", "panel", "image-viewer", "margin-references", "margin-images", "page-images", "page-image-export", "reference-preview", "text-math", "images", "host"]) {
+  for (const name of ["web", "instructions", "chatgpt-web", "notion", "notion-browser", "docks", "reading-summary", "memory-core", "page-image-core", "core", "memory-store", "library-index", "library-store", "library-host", "embedding-profiles", "embedding-client", "vector-core", "vector-store", "vector-runtime", "rag", "rag-host", "memory-host", "transfer", "capture", "document", "references", "attachments", "deepseek", "gemini", "credentials", "chatgpt-auth", "chatgpt", "chatgpt-native", "embedding-ui", "settings", "math", "markdown", "streaming", "clipboard", "transfer-ui", "panel", "image-viewer", "margin-references", "margin-images", "page-images", "page-image-export", "reference-preview", "text-math", "images", "host"]) {
     Services.scriptloader.loadSubScript(rootURI + "content/scripts/" + name + ".js", context);
   }''')
     bootstrap = replace_once(bootstrap, '  await Zotero.MarginComments.hooks.onStartup();', '''  await Zotero.MarginComments.hooks.onStartup();
+  const actorName = "ZMAWebPDF";
   const assistant = new context.ZMAHost.Host(Zotero.MarginComments, {
     Zotero, IOUtils, PathUtils, window: Zotero.getMainWindow(),
     notionBrowser: (reader, anchor, onState) => context.ZMANotionBrowser.create(reader, anchor, onState, {
@@ -98,6 +100,31 @@ def build():
       BINDING_ABORTED: Components.results.NS_BINDING_ABORTED,
       load: (browser, url) => browser.loadURI(Services.io.newURI(url), {triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal()})
     }),
+    chatGPTWeb: {
+      create(reader, anchor, onState) {
+        return context.ZMANotionBrowser.create(reader, anchor, onState, {
+          label: 'ChatGPT 网页', onLocation: url => onState({url}),
+          generateQI: names => ChromeUtils.generateQI(names),
+          STATE_STOP: Components.interfaces.nsIWebProgressListener.STATE_STOP,
+          NOTIFY_STATE_NETWORK: Components.interfaces.nsIWebProgress.NOTIFY_STATE_NETWORK | Components.interfaces.nsIWebProgress.NOTIFY_LOCATION,
+          BINDING_ABORTED: Components.results.NS_BINDING_ABORTED,
+          load(browser, url) {
+            if(url!==context.ZMAChatGPTWeb.HOME&&!context.ZMAChatGPTWeb.normalizeConversation(url))throw new Error('ChatGPT 网页地址无效');
+            const uri=Services.io.newURI(url);
+            browser.loadURI(uri,{triggeringPrincipal:Services.scriptSecurityManager.createContentPrincipal(uri,{})});
+          }
+        });
+      },
+      query(browser, action, data) {
+        const uri=browser?.currentURI?.spec;
+        if(uri!==context.ZMAChatGPTWeb.HOME&&!(action==='HasSentFile'&&context.ZMAChatGPTWeb.normalizeConversation(uri)))return {status:'wrong-page'};
+        if(!zmaWebActorRegistered){
+          ChromeUtils.registerWindowActor(actorName,{child:{esModuleURI:'chrome://margincomments/content/ZMAWebPDFChild.sys.mjs'},allFrames:false,matches:['https://chatgpt.com/*']});
+          zmaWebActorRegistered=true;
+        }
+        return browser.browsingContext.currentWindowGlobal.getActor(actorName).sendQuery(action,{...data,expectedURL:uri});
+      }
+    },
     chatgptListen: callback => {
       const { HttpServer } = ChromeUtils.importESModule('chrome://remote/content/server/httpd.sys.mjs');
       return context.ZMAChatGPTNative.listen(HttpServer, Zotero.getMainWindow().URL, callback);
@@ -137,7 +164,7 @@ def build():
   return Zotero.MarginComments?.hooks.onMainWindowLoad(window);''')
     bootstrap = replace_once(bootstrap, '  return Zotero.MarginComments?.hooks.onMainWindowUnload(window);', '''  Zotero.MarginComments?.assistant?.mainWindowUnloaded(window);
   return Zotero.MarginComments?.hooks.onMainWindowUnload(window);''')
-    bootstrap = replace_once(bootstrap, 'function shutdown({ resourceURI, rootURI }, reason) {\n  if (reason === APP_SHUTDOWN) return;', 'async function shutdown({ resourceURI, rootURI }, reason) {\n  await Zotero.MarginComments?.assistant?.stop();\n  if (reason === APP_SHUTDOWN) return;')
+    bootstrap = replace_once(bootstrap, 'function shutdown({ resourceURI, rootURI }, reason) {\n  if (reason === APP_SHUTDOWN) return;', 'async function shutdown({ resourceURI, rootURI }, reason) {\n  await Zotero.MarginComments?.assistant?.stop();\n  if (zmaWebActorRegistered) { try { ChromeUtils.unregisterWindowActor(\"ZMAWebPDF\"); } finally { zmaWebActorRegistered=false; } }\n  if (reason === APP_SHUTDOWN) return;')
     bootstrap = replace_once(bootstrap, '  Zotero.MarginComments?.hooks.onShutdown();', '  await Zotero.MarginComments?.hooks.onShutdown();')
     (out / 'bootstrap.js').write_text(bootstrap, encoding='utf-8')
     for path in (PROJECT / 'src').glob('*.js'):

@@ -18,14 +18,14 @@
     const listen=()=>{
       if(listener||!available())return;
       const target=browser;
-      const next={QueryInterface:platform.generateQI(['nsIWebProgressListener','nsISupportsWeakReference']),onStateChange(progress,_event,flags,status){if(destroyed||target!==browser||!progress.isTopLevel||!(flags&platform.STATE_STOP)||target.currentURI?.spec==='about:blank')return;clear();if(status===platform.BINDING_ABORTED)return;onState({loading:false,error:!!status});schedule();},onLocationChange(){if(target===browser)schedule();},onProgressChange(){},onStatusChange(){},onSecurityChange(){},onContentBlockingEvent(){}};
+      const next={QueryInterface:platform.generateQI(['nsIWebProgressListener','nsISupportsWeakReference']),onStateChange(progress,_event,flags,status){if(destroyed||target!==browser||!progress.isTopLevel||!(flags&platform.STATE_STOP)||target.currentURI?.spec==='about:blank')return;clear();if(status===platform.BINDING_ABORTED)return;onState({loading:false,error:!!status});schedule();},onLocationChange(progress,_request,uri){if(target===browser){if(progress.isTopLevel&&platform.onLocation)platform.onLocation(uri?.spec||'');schedule();}},onProgressChange(){},onStatusChange(){},onSecurityChange(){},onContentBlockingEvent(){}};
       target.addProgressListener(next,platform.NOTIFY_STATE_NETWORK);listener=next;
     };
     const install=()=>{
       detach();readyOnce=false;crashed=false;
       browser=doc.createXULElement('browser');
       for(const [name,value]of Object.entries({type:'content',remote:'false',maychangeremoteness:'true',disableglobalhistory:'true',flex:'1',messagemanagergroup:'zma-notion'}))browser.setAttribute(name,value);
-      browser.setAttribute('aria-label','Notion 网页');browser.style.cssText='min-width:0;min-height:0;width:100%;height:100%;';portal.append(browser);
+      browser.setAttribute('aria-label',platform.label||'Notion 网页');browser.style.cssText='min-width:0;min-height:0;width:100%;height:100%;';portal.append(browser);
       const target=browser;
       crashListener=()=>{if(destroyed||target!==browser)return;crashed=true;clear();onState({loading:false,error:true,crashed:true});schedule();};
       browser.addEventListener('oop-browser-crashed',crashListener);listen();
